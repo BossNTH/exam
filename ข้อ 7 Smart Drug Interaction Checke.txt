@@ -1,0 +1,27 @@
+ข้อ 7: Smart Drug Interaction Checker (20 คะแนน)
+
+เพื่อป้องกันปัญหา AI มโนข้อมูลยา (Hallucination) สถาปัตยกรรมนี้จึงใช้รูปแบบ RAG (Retrieval-Augmented Generation) ร่วมกับ Deterministic Rule Engine โดยให้ฐานข้อมูลการแพทย์ที่ได้รับการรับรอง (เช่น DrugBank, RxNorm, MIMS) เป็นแหล่งข้อมูลจริง (Single Source of Truth) ก่อนส่งให้ AI ช่วยเรียบเรียงและประเมิน
+
+
+คำอธิบายการทำงานของสถาปัตยกรรม (Architecture Components)
+Deterministic Rule Engine (Primary Safety Layer): เมื่อมีการสั่งยาคู่กัน ระบบจะยิงไปค้นหาคู่ปฏิกิริยากับ Verified Drug Database (เช่น DrugBank / MIMS) ในลักษณะ Exact Match (Pairing Rule) เพื่อเป็นหลักประกันความปลอดภัยขั้นแรกโดยไม่ผ่าน AI
+RAG Vector Search (Retrieval Layer): ดึงเอกสารกำกับยา (Drug Monographs), ผลการวิจัยทางการแพทย์ และข้อควรระวังเฉพาะกลุ่มโรค จาก Vector Database มาเป็นบริบท (Context) ให้แก่ AI
+AI Reasoning Model & Confidence Scorer: AI ทำหน้าที่อ่านเอกสารที่ดึงมา สังเคราะห์ปฏิกิริยาระหว่างยา สรุปความเสี่ยง และคำนวณ Confidence Score (0.00 – 1.00) และ Uncertainty Flag จากความสอดคล้องของเอกสาร
+
+
+3. Safety First: การออกแบบระบบ Human-in-the-loop (HITL) เมื่อ AI ไม่มั่นใจ
+หาก AI ให้คำแนะนำที่มีระดับความมั่นใจต่ำ (Confidence Score < 0.95) หรือพบกรณีที่ผลการวิจัยขัดแย้งกัน ระบบจะเข้าสู่ Human-in-the-loop (HITL) Protocol ทันที เพื่อรับประกันความปลอดภัยสูงสุดของผู้ป่วย:
+
+3.1 การแบ่งระดับการทำงานตาม Confidence Score
+Confidence Score	สถานะความมั่นใจของ AI แอ็กชันของระบบ (System Action)
+> 95%		High Confidence	แสดงผลคำเตือนปฏิกิริยายาบนหน้าจอแพทย์อัตโนมัติ พร้อมแสดงลิงก์อ้างอิงอธิบายเชิงลึกจาก Drug Monograph
+80% - 94%	Moderate Uncertainty	แสดงคำเตือนระดับเฝ้าระวัง พร้อมขึ้นป้าย "คำเตือนนี้สร้างโดย AI อยู่ระหว่างรอเภสัชกรยืนยัน" และส่งงานเข้าคิวเภสัชกร
+< 80%	Low Confidence / Ambiguous	สลับไปใช้ Fail-Safe Fallback: ปิดการคำนวณของ AI แล้วใช้คำเตือนจาก Rule Engine ดั้งเดิมแทน พร้อมส่งเคสให้เภสัชกรคลินิกตรวจสอบทันที
+
+3.2 กระบวนการทำงานเมื่อ AI "ไม่มั่นใจ" (Human-in-the-Loop Safety Steps)
+Fail-Safe Fallback to Deterministic Rules: เมื่อ AI ไม่มั่นใจ ระบบจะตกกลับ (Fallback) ไปใช้คำเตือนแบบตรงไปตรงจากฐานข้อมูลยาหลัก (Hardcoded Rule-based System) ทันที เพื่อรับประกันว่าจะไม่มีข้อมูล Hallucination หลุดไปถึงแพทย์
+Real-time Consultation Queue to Clinical Pharmacist: ระบบจะส่ง Notification พิเศษไปยัง เภสัชกรคลินิก (Clinical Pharmacist) ผ่านหน้าจอคิวการจ่ายยา ให้ทำการตรวจสอบคู่ยานี้แบบเร่งด่วน (Stat Review)
+UI Warning & Action Lock for Physicians: หน้าจอของแพทย์จะแสดงข้อความแจ้งเตือนสีส้มระบุ:
+"พบปฏิกิริยาระหว่างยาที่มีความซับซ้อน/ไม่แน่ชัด ข้อมูลถูกส่งให้เภสัชกรคลินิกทบทวนเรียบร้อยแล้ว หากเป็นเคสเร่งด่วนกรุณาติดต่อแผนกเภสัชกรรม"
+
+Continuous Learning & Feedback Loop (RLHF): คำตัดสินและคำอธิบายเพิ่มเติมจากเภสัชกรผู้เชี่ยวชาญจะถูกบันทึกกลับลงตาราง ai_feedback_logs เพื่อนำไปใช้ทำ Fine-tuning / DPO (Direct Preference Optimization) พัฒนาโมเดล AI ในรอบถัดไป

@@ -1,0 +1,14 @@
+ข้อ 5: System Scalability — Lab Results (15 คะแนน)
+
+1.การจัดเก็บไฟล์ภาพ (Storage Strategy)
+จัดเก็บไฟล์ภาพบน Object Storage แทนการเก็บใน Relational Database หรือ Local File System เพื่อรองรับการขยายตัวแบบ Horizontal Scaling
+
+
+2.เทคนิคการส่งข้อมูลให้ลื่นไหลบน Mobile (Streaming & Compression Techniques)
+แปลงไฟล์ DICOM บน Server เป็นฟอร์แมต Progressive WebP หรือ JPEG (Lossless/Lossy Controlled) ที่บีบอัดขนาดลงได้ 60–80% โดยไม่สูญเสียความคมชัดทางการแพทย์ในการวินิจฉัย
+การทำงานบน Mobile: เมื่อแพทย์เปิดดูภาพ ระบบจะโหลดภาพโครงสร้างหลักขนาดเล็ก (Thumbnail / Low-Res) ขึ้นมาทันทีในเวลา < 0.5 วินาที และเมื่อแพทย์ทำการ Zoom In เฉพาะจุดที่สนใจ แอปจะดึงเฉพาะชิ้นส่วนภาพ (Tiles) บริเวณนั้นในความละเอียดสูงมาแสดงผล ช่วยลดการใช้ Bandwidth และ RAM ของอุปกรณ์ Mobile
+ติดตั้ง Private Internal CDN Node (เช่น NGINX Cache Node) ไว้ตามจุด Access Point หรือแต่ละวอร์ด (Ward) ของโรงพยาบาล
+เมื่อแพทย์คนแรกเปิดดูภาพ X-Ray ภาพจะถูก Caching ไว้ที่ CDN Node ประจำวอร์ด ทำให้แพทย์คนอื่นในวอร์ดเดียวกันเปิดดูภาพนั้นได้รวดเร็วทันทีผ่าน Local LAN (Zero Internet/WAN Latency)ระบบแคชบน Mobile App จะจัดเก็บภาพในลักษณะ In-Memory Tile Cache และคอยเคลียร์ข้อมูลภาพเก่าออกจาก RAM อัตโนมัติ (LRU Eviction) เมื่อเปิดภาพใหม่ เพื่อป้องกันปัญหา App Crash จาก Memory Exceeded
+
+3. Data Privacy & PDPA Compliance (การคุ้มครองข้อมูลส่วนบุคคล)
+ระบบจะตรวจสอบสิทธิ์การเข้าถึงข้อมูลโดยแพทย์จะมีสิทธิ์ดูภาพ X-Ray ได้เฉพาะผู้ป่วยที่ตนเองเป็นแพทย์เจ้าของคนไข้หรือเป็น แพทย์ที่ได้รับการส่ง Consult เท่านั้น
